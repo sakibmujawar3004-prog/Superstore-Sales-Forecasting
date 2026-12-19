@@ -1,4 +1,4 @@
-# Superstore Sales Forecasting using Time Series:
+# Superstore Sales Forecasting using Time Series
 
 ## **Project Overview**
 
@@ -9,11 +9,11 @@ This project analyzes and forecasts daily sales data for a superstore using time
 - **Time series decomposition**
 - **SARIMA modeling**
 - **Facebook Prophet**
-- **XGBoost** for machine learning-based forecasting
+- **XGBoost** with lag features for machine learning-based forecasting
 
 ## **Dataset**
 
-The dataset contains daily sales data with the following key columns:
+The dataset is the [Supermarket Sales](https://www.kaggle.com/datasets/aungpyaeap/supermarket-sales) data: 1,000 invoices from three branches, 1 Jan – 30 Mar 2019 (89 days). It is in `data/supermarket_sales.csv` and is aggregated to total sales per day for forecasting. Key columns:
 
 - **Date**: Transaction date.
 - **Total**: Total sales amount (including tax).
@@ -51,13 +51,13 @@ The dataset contains daily sales data with the following key columns:
 
 
 
-**NOTE :** The intepretation of these graphs have been given in the code file.
+**Note:** the interpretation of each graph is written in the notebook.
 
 
 ### **Modeling**:
 - **SARIMA**: Fitted using **auto_arima**.
 - **Prophet**: Used for its ability to handle **seasonality**.
-- **XGBoost**: Implemented with feature engineering (e.g., **lagged variables**).
+- **XGBoost**: Trained on daily sales using lag-1, lag-7, 7-day rolling mean/std and calendar features. The test days are forecast recursively (each prediction feeds the next day's lags), so no future values are used.
 
 ### **Evaluation**:
 - **Metrics**: **MAE**, **RMSE**, **MAPE**.
@@ -72,19 +72,19 @@ The dataset contains daily sales data with the following key columns:
 
 ### **Model Performance**:
 
-| Model   | MAE | RMSE | MAPE |
+All models are scored on the same last 7 days (24–30 Mar 2019), along with a seasonal naive baseline (each day predicted as the same weekday one week earlier).
+
+| Model | MAE | RMSE | MAPE |
 |---------|-----|------|------|
-| SARIMA  | 959.09  | 1235.06    |  41.06%   |
-| Prophet | 1248.30   | 1577.61    | 43.31%   | 
-| XGBoost | 2.7768   | 5.0437    | 1.41%   |
+| Seasonal naive (baseline) | 1486.08 | 1890.07 | 58.90% |
+| SARIMA | 959.09 | 1235.06 | 41.06% |
+| XGBoost (lag features) | 1050.52 | 1185.69 | 42.50% |
+
+Prophet was evaluated on a longer 23-day test window (MAE 1248.30, RMSE 1577.61, MAPE 43.31%), so it is not directly comparable to the rows above.
 
 ### **Conclusion**:
-This project analyzed and forecasted daily sales data for a superstore using time series techniques and machine learning. Key findings include:
 
-- **Trends and Seasonality:** Daily sales exhibit high variability with weekly seasonality, peaking on Tuesdays and Fridays.
-
-- **Model Performance:** XGBoost outperformed SARIMA and Prophet, achieving a MAPE of 1.41% compared to 41.06% (SARIMA) and 43.31% (Prophet). This improvement is attributed to XGBoost's ability to leverage rich feature engineering and capture non-linear relationships in the data.
-
-- **Validation:** The results were validated to ensure no data leakage or overfitting, confirming the robustness of the XGBoost model.
-
-This project demonstrates the power of combining time series analysis with machine learning for accurate sales forecasting. Future work could explore incorporating external factors (e.g., holidays, promotions) to further enhance model performance.
+- **Trends and seasonality:** daily sales are highly variable, with weekly seasonality (higher sales on Tuesdays and Saturdays).
+- **Model performance:** SARIMA and XGBoost both beat the naive baseline clearly (about 41–43% MAPE vs 59%) and perform about the same as each other. With only 89 days of history, daily error stays around 40% for every model.
+- **Lesson on leakage:** an earlier version reported 1.41% MAPE for XGBoost. That model predicted each invoice's total using `Unit price`, `Quantity`, `Tax 5%`, `cogs` and `gross income`, columns that add up to the target. It was replaced with the leakage-free daily forecast above.
+- **Next steps:** more history, external drivers (holidays, promotions) and rolling-origin cross-validation instead of a single 7-day test window.
